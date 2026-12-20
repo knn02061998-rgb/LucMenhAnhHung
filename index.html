@@ -1,5 +1,5 @@
 <title>Đấu bài Rōdan</title>
-<meta name="claude:search" content="Game đấu bài chiến thuật khung dọc 9:16, chơi solo với bot, 2/4/6 người chia hai phe Đỏ và Vàng. Chọn tướng trong 30 giây, nhận bộ kỹ năng, giao chiến theo vòng với khắc chế hệ, phòng ngự và tấn công. Chế độ 4 và 6 người đánh số 1 đến 6, số lẻ phe Đỏ, số chẵn phe Vàng, chạy vòng tròn: tới số nào người đó chọn mục tiêu bên địch, mỗi bên tung một lá rồi tự về bàn chiến, token xanh báo lượt. Có chế độ quản trị để xem và đổi đường dẫn ảnh thẻ bài. Giao diện neon tối, giống game thẻ bài sưu tầm.">
+<meta name="claude:search" content="Game đấu bài chiến thuật khung dọc 9:16, chơi solo với bot, 2/4/6 người chia hai phe Đỏ và Vàng. Chọn tướng trong 30 giây, nhận bộ kỹ năng, giao chiến theo vòng với khắc chế hệ, phòng ngự và tấn công. Chế độ 4 và 6 người đánh số 1 đến 6, số lẻ phe Đỏ, số chẵn phe Vàng, chạy vòng tròn: tới số nào người đó chọn mục tiêu bên địch, mỗi bên tung một lá rồi tự về bàn chiến, token xanh báo lượt. Có chế độ quản trị để xem và đổi đường dẫn ảnh thẻ bài, ảnh nền giao diện ngoài và ảnh nền chiến trận. Giao diện neon tối, giống game thẻ bài sưu tầm.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Chakra+Petch:wght@500;600;700&display=swap">
 <style>
@@ -25,6 +25,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-o
   font-size:3.4cqw;line-height:1.25;border-radius:2.4cqw;border:1px solid var(--line);
   background:radial-gradient(120% 60% at 50% 0%,#2a1060 0%,transparent 60%),radial-gradient(90% 50% at 50% 100%,#08343a 0%,transparent 70%),var(--bg)}
 #screen{position:absolute;inset:0;display:flex;flex-direction:column;padding:2cqw 3cqw;gap:1.6cqw;min-height:0}
+
+/* ảnh nền chiến trận: nằm dưới #screen, chỉ hiện ở bàn chiến và giao chiến */
+.bgb{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center;background-repeat:no-repeat;pointer-events:none}
+.bgb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,6,14,.55) 0%,rgba(7,6,14,.25) 40%,rgba(7,6,14,.6) 100%)}
+.bgb.outer::after{background:linear-gradient(180deg,rgba(7,6,14,.7) 0%,rgba(7,6,14,.45) 45%,rgba(7,6,14,.78) 100%)}
+.bgb[hidden]{display:none}
+#screen{z-index:1}
 
 /* topbar */
 .top{display:flex;align-items:center;justify-content:space-between;gap:2cqw;flex:none}
@@ -285,7 +292,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-o
 .arow .aico{width:9cqw;height:9cqw;border-radius:2cqw;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;font-size:4.5cqw;color:var(--mag)}
 </style>
 
-<div id="stage"><div id="frame"><div id="screen"></div><div id="modal" class="modal" hidden></div><div id="sub" class="sub" hidden></div></div></div>
+<div id="stage"><div id="frame"><div id="bgbattle" class="bgb" hidden></div><div id="screen"></div><div id="modal" class="modal" hidden></div><div id="sub" class="sub" hidden></div></div></div>
 
 <script>
 (function(){
@@ -439,6 +446,8 @@ function idbLoad(done){
 }
 function saveAssets(){try{localStorage.setItem(LS_KEY,JSON.stringify(assetMap))}catch(e){}}
 function defPath(key){
+  if(key==='bg_battle')return './assets/backgrounds/battle.jpg';
+  if(key==='bg_outer')return './assets/backgrounds/outer.jpg';
   var m=/^char_(.+)$/.exec(key);
   if(m)return './assets/characters/'+m[1]+'.png';
   m=/^(.+)_(\d+)$/.exec(key);
@@ -453,7 +462,7 @@ function defPath(key){
 function curPath(key){return assetMap[key]||defPath(key)}
 function src(key){return sessionSrc[key]||dlSrc[key]||curPath(key)}
 function allImgKeys(){
-  var ks=[];
+  var ks=['bg_battle','bg_outer'];
   CHARACTERS.forEach(function(ch){ks.push(ch.key);buildDeck(ch.id).forEach(function(c){ks.push(c.key)})});
   return ks;
 }
@@ -765,10 +774,25 @@ function topbar(title){
     '<button class="pill'+(G.admin?' on':'')+'" data-act="admin">Quản trị</button></div></div>';
 }
 
+/* ---------- ảnh nền chiến trận ---------- */
+function updateBattleBg(){
+  var el=document.getElementById('bgbattle');
+  if(!el)return;
+  var key=null;
+  if(G.phase==='match'||G.phase==='duel')key='bg_battle';
+  else if(G.phase==='menu'||G.phase==='pick'||G.phase==='reveal')key='bg_outer'; // menu và chọn tướng dùng chung một ảnh
+  if(!key){el.hidden=true;return}
+  var u=src(key);
+  el.classList.toggle('outer',key==='bg_outer');
+  if(el.dataset.u!==u){el.dataset.u=u;el.style.backgroundImage='url("'+u.replace(/"/g,'%22')+'")'}
+  el.hidden=false;
+}
+
 /* ---------- render ---------- */
 function render(){
   var f={menu:rMenu,pick:rPick,reveal:rReveal,match:rMatch,duel:rDuel,end:rEnd}[G.phase];
   screenEl.innerHTML=f();
+  updateBattleBg();
   syncBgm();
 }
 
@@ -1019,6 +1043,8 @@ function adminModal(){
       '<span class="btn small filebtn">Chọn ảnh<input type="file" accept="image/*" data-key="'+k+'" aria-label="Chọn ảnh từ máy"></span>'+
       '<span id="st_'+k+'" class="muted"></span></div></div></div>';
   }
+  addRow('bg_outer','Ảnh nền giao diện ngoài (menu, chọn tướng, nhận bài)','<div class="card"><img src="'+esc(src('bg_outer'))+'" alt=""></div>');
+  addRow('bg_battle','Ảnh nền chiến trận (bàn chiến và giao chiến)','<div class="card"><img src="'+esc(src('bg_battle'))+'" alt=""></div>');
   CHARACTERS.forEach(function(ch){
     addRow(ch.key,'Thẻ nhân vật '+ch.name,charFace(ch));
     buildDeck(ch.id).forEach(function(c){addRow(c.key,DEFS[c.def].name+' '+c.n+'/'+ch.total+' ('+ch.name+')',faceHTML(c))});
