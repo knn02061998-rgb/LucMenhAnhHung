@@ -254,6 +254,27 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-o
 @keyframes tokpulse{50%{transform:scale(1.2)}}
 @media (prefers-reduced-motion:reduce){.bcard .token{animation:none}}
 
+/* token buff lửa (Ngự Phong) */
+.cw{position:relative;width:100%}
+.fire{position:absolute;right:-1.6cqw;bottom:-1.6cqw;z-index:3;width:8cqw;height:8cqw;pointer-events:none;filter:drop-shadow(0 0 1.6cqw #ff7a1a) drop-shadow(0 0 3cqw rgba(255,90,0,.7));animation:fireflick 1s ease-in-out infinite}
+.fire svg{width:100%;height:100%;display:block}
+.fire.sm{position:static;display:inline-block;flex:none;width:5cqw;height:5cqw;vertical-align:middle}
+@keyframes fireflick{0%,100%{transform:scale(1) rotate(-3deg)}50%{transform:scale(1.14) rotate(3deg)}}
+@media (prefers-reduced-motion:reduce){.fire{animation:none}}
+
+/* máu vượt 6: trái tim + số */
+.hpheart{display:inline-flex;align-items:center;gap:.7cqw;vertical-align:middle;font:700 3cqw var(--f-d);color:var(--ink)}
+.hpheart svg{width:1.5em;height:1.5em;fill:currentColor;filter:drop-shadow(0 0 1.2cqw currentColor)}
+.t-red .hpheart svg{fill:var(--red);color:var(--red)}
+.t-yellow .hpheart svg{fill:var(--yellow);color:var(--yellow)}
+.hpheart b{font:inherit;color:var(--ink)}
+.strip .hpheart{font-size:2.3cqw}
+.bcard .hpheart{font-size:2.8cqw}
+.hand.scroll{overflow-x:auto;overflow-y:hidden;justify-content:start!important;padding:2.4cqw 2cqw 1cqw 1.4cqw;margin-top:-2.4cqw;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;touch-action:pan-x;scrollbar-width:thin;scrollbar-color:var(--mag) #1b1433}
+.hand.scroll .pile{scroll-snap-align:start}
+.hand.scroll::-webkit-scrollbar{height:1.2cqw}.hand.scroll::-webkit-scrollbar-thumb{background:var(--mag);border-radius:2cqw}
+.hscroll-hint{text-align:center;font-size:2.4cqw;color:var(--mute);padding-top:.6cqw}
+
 /* phụ đề lời thoại + âm thanh */
 .sub{position:absolute;left:5cqw;right:5cqw;top:11cqw;z-index:30;pointer-events:none;background:rgba(10,7,22,.94);border:1px solid var(--line);border-left:1.2cqw solid var(--cyan);border-radius:2cqw;padding:1.8cqw 3cqw;font-size:3.1cqw;box-shadow:0 0 3cqw rgba(0,0,0,.6)}
 .sub.t-red{border-left-color:var(--red)}.sub.t-yellow{border-left-color:var(--yellow)}
@@ -271,7 +292,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-o
 'use strict';
 
 /* ---------- dữ liệu ---------- */
-var HP0=6;
+var HP0=6, MAXHP=12;
 var TYPES={cleanse:{label:'Thanh tẩy'},control:{label:'Khống chế'},buff:{label:'Cường hóa'}};
 var BEATS={cleanse:'control',control:'buff',buff:'cleanse'}; // key khắc chế value
 var DEFS={
@@ -288,7 +309,7 @@ var DEFS={
   tieusau:{id:'tieusau',name:'Tiêu Sầu Tất Sát',short:'Tất Sát',type:'buff',copies:[5,6],
     desc:'Gây st vật lý cho 1 mục tiêu bằng tổng số lá bài có trong Khu Tích Lũy.'},
   quyhoi:{id:'quyhoi',name:'Quy Hồi Tiêu Khí',short:'Quy Hồi',type:'cleanse',defense:'Né tránh',copies:[7],
-    desc:'[Né tránh] Không nhận st từ đòn tấn công của đối thủ. Thu hồi 2 lá Ngạn Hồn Tiêu từ Bài bỏ về tay.'},
+    desc:'[Né tránh] Không nhận st từ đòn tấn công của đối thủ. Thu hồi toàn bộ lá Ngạn Hồn Tiêu từ Bài bỏ về tay.'},
   baymin:{id:'baymin',name:'Hiểm Họa Bẫy Mìn',short:'Bẫy Mìn',type:'buff',defense:'Ẩn thân',copies:[1],
     desc:'[Ẩn thân] Không nhận st từ đòn đánh của đối thủ. Nếu đối thủ cũng ra lá cùng hệ (Cường hóa), gây 2 st vật lý cho 1 mục tiêu.'},
   bongma:{id:'bongma',name:'Bóng Ma Rừng Già',short:'Bóng Ma',type:'cleanse',defense:'Ẩn thân',copies:[2,3],
@@ -308,7 +329,23 @@ var DEFS={
   thietvuong:{id:'thietvuong',name:'Thiết Vương Trảo Kích',short:'Thiết Vương',type:'buff',copies:[5],unlock:{def:'thietnhan',n:2},
     desc:'Mở khóa khi đã dùng ≥ 2 lá Thiết Nhân Bất Diệt. Gây 2 st vật lý cho 1 mục tiêu.'},
   satvuong:{id:'satvuong',name:'Sát Vương Trảo Kích',short:'Sát Vương',type:'buff',copies:[6],unlock:{def:'thietnhan',n:3},
-    desc:'Mở khóa khi đã dùng ≥ 3 lá Thiết Nhân Bất Diệt. Gây 2 st vật lý cho 1 mục tiêu.'}
+    desc:'Mở khóa khi đã dùng ≥ 3 lá Thiết Nhân Bất Diệt. Gây 2 st vật lý cho 1 mục tiêu.'},
+  huyettrao:{id:'huyettrao',name:'Cuồng Ma Huyết Trảo',short:'Huyết Trảo',type:'buff',copies:[1],
+    desc:'Gây 1 st phép và đánh thêm lá Huyết Trảo Áp Chế nếu có.'},
+  apche:{id:'apche',name:'Huyết Trảo Áp Chế',short:'Áp Chế',type:'control',copies:[6],
+    desc:'Đánh thêm đúng 3 lá tấn công tiếp theo. Bỏ qua [kháng phép] của mục tiêu.'},
+  huyetsat:{id:'huyetsat',name:'Cuồng Nhân Huyết Sát',short:'Huyết Sát',type:'buff',copies:[2,3],
+    desc:'Tấn công: gây 1 st vật lý cho 1 mục tiêu.'},
+  baokich:{id:'baokich',name:'Huyết Trảo Bạo Kích',short:'Bạo Kích',type:'buff',copies:[4],
+    desc:'Gây 1 st phép cho 1 mục tiêu. +3 st nếu được triệu hồi bởi Huyết Trảo Áp Chế.'},
+  truongsinh:{id:'truongsinh',name:'Huyết Quỷ Trường Sinh',short:'Trường Sinh',type:'buff',defense:'Miễn thương',copies:[5],
+    desc:'[Miễn thương] Không nhận đòn tấn công và tăng 4 máu (tối đa 12). Tăng máu kích hoạt sau phòng ngự; nếu nhận st từ đối thủ hoặc các hiệu ứng gây mất máu thì mất hiệu lực tăng máu.'},
+  huyenbo:{id:'huyenbo',name:'Thái Cực Huyễn Bộ',short:'Huyễn Bộ',type:'buff',defense:'Né tránh',copies:[1,2,3],
+    desc:'[Né tránh] Không nhận st từ đòn đánh.'},
+  nhucong:{id:'nhucong',name:'Thái Cực Nhu Công',short:'Nhu Công',type:'control',copies:[4,5],
+    desc:'(Xuyên phép) Gây 2 st phép cho 1 mục tiêu. Bỏ qua [kháng phép].'},
+  hapsat:{id:'hapsat',name:'Thái Cực Hấp Sát',short:'Hấp Sát',type:'buff',defense:'Triệt tiêu',copies:[6],
+    desc:'[Triệt tiêu] Không nhận st từ đòn tấn công, tăng máu bản thân bằng số st của đối thủ (tối đa 5 máu).'}
 };
 // lời thoại mỗi chiêu và mỗi thẻ nhân vật (hiện phụ đề, đọc bằng file voice_* nếu có)
 var VOICE={
@@ -316,9 +353,11 @@ var VOICE={
   nganhon:'Hồn về bến cũ.',tieusau:'Dồn hết tiêu khí, tất sát!',quyhoi:'Khí về, hồn quay lại.',
   baymin:'Bước tới là nổ tung!',bongma:'Rừng già nuốt chửng bóng ta.',satthan:'Du kích ra tay, không để lại dấu vết!',
   loiphong:'Sấm dậy, phong trảm!',tatphong:'Nhanh hơn cả gió!',nguphong:'Ngự phong hợp kiếm, kiếm theo gió đi!',
-  thietnhan:'Thân thiết này, không gì phá nổi!',thongvuong:'Móng vuốt vương giả, thống trị!',thietvuong:'Thiết vương trảo, xé toạc!',satvuong:'Sát vương giáng thế, quỳ xuống!'
+  thietnhan:'Thân thiết này, không gì phá nổi!',thongvuong:'Móng vuốt vương giả, thống trị!',thietvuong:'Thiết vương trảo, xé toạc!',satvuong:'Sát vương giáng thế, quỳ xuống!',
+  huyettrao:'Máu cuồng nổi dậy, xé xác!',apche:'Áp chế, không chừa một ai!',huyetsat:'Cuồng nhân, chém tới cùng!',baokich:'Huyết trảo bạo kích, nát vụn!',truongsinh:'Máu quỷ tuôn trào, sống mãi!',
+  huyenbo:'Thái cực huyễn bộ, không chạm được ta.',nhucong:'Lấy nhu thắng cương.',hapsat:'Sát khí của ngươi, giờ là của ta.'
 };
-var CHVOICE={rodan:'Ta là Rōdan. Máu này thuộc về quỷ.',kurenai:'Kurenai đây. Kiếm đã ra khỏi vỏ.',quochung:'Quốc Hùng đây. Khu rừng này là của tôi.',kaze:'Kaze đây. Gió và sấm cùng theo lưỡi kiếm.',alaric:'Alaric đây. Quỳ xuống trước vương giả.'};
+var CHVOICE={rodan:'Ta là Rōdan. Máu này thuộc về quỷ.',kurenai:'Kurenai đây. Kiếm đã ra khỏi vỏ.',quochung:'Quốc Hùng đây. Khu rừng này là của tôi.',kaze:'Kaze đây. Gió và sấm cùng theo lưỡi kiếm.',alaric:'Alaric đây. Quỳ xuống trước vương giả.',ketsuki:'Ketsuki đây. Máu càng đổ, ta càng mạnh.',thaihu:'Thái Hư đây. Thái cực sinh hai nghi, nhu thắng cương.'};
 var CHARACTERS=[
   {id:'rodan',name:'RŌDAN',key:'char_rodan',prefix:'rodan',art:'rodan_12',hp:HP0,order:['phongtram','quychuong','lacdiep','giaokeo'],
     blurb:'Samurai huyết quỷ. Đổi máu lấy sức mạnh, chặn đòn bằng ấn chú máu.'},
@@ -329,11 +368,16 @@ var CHARACTERS=[
   {id:'kaze',name:'KAZE',key:'char_kaze',prefix:'kaze',art:'kaze_01',hp:HP0,order:['loiphong','tatphong','nguphong'],
     blurb:'Kiếm sĩ phong lôi. Chém phép, chém vật lý, rồi ngự phong hợp kiếm để đòn kế tiếp nhân đôi sát thương và xuyên mọi phòng ngự.'},
   {id:'alaric',name:'ALARIC',key:'char_alaric',prefix:'alaric',art:'alaric_01',hp:HP0,order:['thietnhan','thongvuong','thietvuong','satvuong'],
-    blurb:'Vương giả thiết giáp. Miễn thương bằng Thiết Nhân Bất Diệt, càng dùng nhiều càng mở khóa các đòn Vương Trảo Kích.'}
+    blurb:'Vương giả thiết giáp. Miễn thương bằng Thiết Nhân Bất Diệt, càng dùng nhiều càng mở khóa các đòn Vương Trảo Kích.'},
+  {id:'ketsuki',name:'KETSUKI',key:'char_ketsuki',prefix:'ketsuki',art:'ketsuki_01',hp:HP0,order:['huyettrao','apche','huyetsat','baokich','truongsinh'],
+    blurb:'Cuồng nhân huyết trảo. Cuồng Ma Huyết Trảo kéo Huyết Trảo Áp Chế đánh theo cả loạt lá tấn công, rồi tăng máu bằng Huyết Quỷ Trường Sinh (tối đa 12 máu).'},
+  {id:'thaihu',name:'THÁI HƯ',key:'char_thaihu',prefix:'thaihu',art:'thaihu_01',hp:HP0,order:['huyenbo','nhucong','hapsat'],
+    blurb:'Cao thủ thái cực. Né đòn bằng Huyễn Bộ, đánh phép bằng Nhu Công, rồi hút sát thương của đối thủ thành máu bằng Hấp Sát.'}
 ];
 CHARACTERS.forEach(function(c){c.total=c.order.reduce(function(n,d){return n+DEFS[d].copies.length},0)});
 function chById(id){return CHARACTERS.filter(function(c){return c.id===id})[0]||CHARACTERS[0]}
 var SLOT_COUNT=9;
+var HAND_VISIBLE=4,HAND_MAX=8; // số ô bài hiển thị cùng lúc / số ô tối đa một nhân vật có thể có (ô 5-8 để mở rộng sau)
 
 function pad(n){return (n<10?'0':'')+n}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -452,7 +496,15 @@ var RC={
   sfx_thietnhan:[['t','square',150,150,.3,.2,0],['t','triangle',300,200,.35,.3,0]],
   sfx_thongvuong:[['n',4000,300,.2,.4,0],['t','sawtooth',200,70,.3,.3,0]],
   sfx_thietvuong:[['n',4500,300,.22,.4,0],['t','sawtooth',170,60,.35,.35,0]],
-  sfx_satvuong:[['n',5000,250,.25,.45,0],['t','sawtooth',140,45,.45,.4,0],['t','sine',70,40,.4,.5,.1]]
+  sfx_satvuong:[['n',5000,250,.25,.45,0],['t','sawtooth',140,45,.45,.4,0],['t','sine',70,40,.4,.5,.1]],
+  sfx_huyettrao:[['n',6000,300,.3,.45,0],['t','sawtooth',600,80,.35,.3,0],['t','sine',120,50,.4,.4,.1]],
+  sfx_huyenbo:[['t','sine',500,900,.25,.25,0],['n',1500,500,.15,.2,0]],
+  sfx_nhucong:[['t','sine',300,500,.3,.35,0],['t','triangle',600,200,.25,.3,.1]],
+  sfx_hapsat:[['t','sine',900,200,.35,.4,0],['t','sine',200,400,.3,.4,.15]],
+  sfx_apche:[['n',5500,300,.28,.45,0],['t','sawtooth',420,70,.35,.35,0],['t','sine',100,45,.4,.45,.1]],
+  sfx_huyetsat:[['n',5000,600,.15,.35,0],['t','sawtooth',500,150,.2,.25,0]],
+  sfx_baokich:[['n',7000,300,.3,.5,0],['t','sine',200,40,.5,.55,0]],
+  sfx_truongsinh:[['t','sine',300,700,.4,.3,0],['t','triangle',600,1000,.4,.25,.15],['t','square',150,150,.3,.12,0]]
 };
 function actx(){
   if(!AU.ctx){
@@ -618,12 +670,17 @@ function newPlayers(){
 }
 
 /* ---------- thành phần giao diện ---------- */
-function pips(n){var s='';for(var i=0;i<HP0;i++)s+='<i class="'+(i<n?'on':'')+'"></i>';return '<span class="hp">'+s+'</span>'}
+function pips(n){
+  if(n>HP0)return '<span class="hpheart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.500-4.600-9.600-9.300C1 8 3 4.500 6.500 4.500c2 0 3.500 1 5.500 3 2-2 3.500-3 5.500-3C21 4.500 23 8 21.600 11.700 19.500 16.400 12 21 12 21z"/></svg><b>'+n+'</b></span>';
+  var s='';for(var i=0;i<HP0;i++)s+='<i class="'+(i<n?'on':'')+'"></i>';return '<span class="hp">'+s+'</span>'}
 function pathLine(key,one){return G.admin?'<div class="cpath'+(one?' one':'')+'">'+esc(src(key))+'</div>':''}
 function faceHTML(c,cls){
   var d=DEFS[c.def],tot=chById(c.ch).total;
   return '<div class="card '+(cls||'')+'"><div class="fb"><b>'+esc(d.name)+'</b><i>'+TYPES[d.type].label+'</i><span>'+c.n+'/'+tot+'</span></div>'+
     '<img src="'+esc(src(c.key))+'" alt="'+esc(d.name)+' '+c.n+'/'+tot+'" draggable="false"></div>';
+}
+function fireHTML(sm){
+  return '<span class="fire'+(sm?' sm':'')+'" title="Ngự Phong: đòn tấn công kế tiếp x2 và Phá Phòng"><svg viewBox="0 0 24 24" aria-label="Buff Ngự Phong"><path d="M12 1.5c.9 3.600 6 6 6 11.500a6 6 0 0 1-12 0c0-2.400 1.100-4 2.400-5.300.2 1.800.9 2.700 2 3C10 7.500 10.600 4.500 12 1.500z" fill="#ff5a0a" stroke="#ffd27a" stroke-width="1"/><path d="M12 11c.6 1.800 3 3 3 5.300a3 3 0 0 1-6 0c0-1.200.6-2 1.300-2.700.1.900.5 1.400 1.200 1.500-.1-1.400.1-2.800.5-4.100z" fill="#ffd23a"/></svg></span>';
 }
 function backHTML(){return '<div class="card back"></div>'}
 function charFace(ch,cls){
@@ -693,14 +750,15 @@ function pilesHTML(p,interactive,ro){
   var can=interactive&&canPlay();
   var selDef=(interactive&&G.duel)?G.duel.sel:null;
   var ord=chById(p.char).order;
-  return '<div class="hand'+(ro?' ro':'')+'" style="grid-template-columns:repeat('+ord.length+',20cqw);justify-content:'+(ord.length>3?'space-between':'center')+';gap:4cqw">'+ord.map(function(d){
+  var nn=ord.length,scroll=nn>HAND_VISIBLE; // tối đa HAND_MAX ô: quá HAND_VISIBLE thì cuộn ngang
+  return '<div class="hand'+(ro?' ro':'')+(scroll?' scroll':'')+'" style="grid-template-columns:repeat('+nn+',20cqw);justify-content:'+(nn>3?'space-between':'center')+';gap:4cqw">'+ord.map(function(d,di){
     var cards=p.hand.filter(function(c){return c.def===d});
     var top=cards[0], n=cards.length;
     if(!top) return '<div class="pile none"><div class="card ghost"></div><small>'+DEFS[d].short+' · hết</small></div>';
     var lk=!unlocked(p,top);
-    return '<div class="pile'+(selDef===d?' sel':'')+(lk?' locked':'')+'" data-act="'+(can&&!lk?'selectdef':'zoomdef')+'" data-def="'+d+'"><div class="stackwrap">'+(n>1?'<div class="under"></div>':'')+faceHTML(top)+
+    return '<div class="pile'+(selDef===d?' sel':'')+(lk?' locked':'')+'" style="z-index:'+(di+1)+'" data-act="'+(can&&!lk?'selectdef':'zoomdef')+'" data-def="'+d+'"><div class="stackwrap">'+(n>1?'<div class="under"></div>':'')+faceHTML(top)+
       (lk?'<span class="lockov">Khóa<br>cần '+DEFS[d].unlock.n+' '+DEFS[DEFS[d].unlock.def].short+'</span>':'')+'<span class="cnt">×'+n+'</span>'+(can?'<button class="mini" data-act="zoomdef" data-def="'+d+'">Xem</button>':'')+'</div>'+pathLine(top.key)+'</div>';
-  }).join('')+'</div>';
+  }).join('')+'</div>'+(scroll?'<div class="hscroll-hint">‹ Vuốt ngang để xem thêm lá ›</div>':'');
 }
 
 function rReveal(){
@@ -731,7 +789,7 @@ function boardCard(p,actor,m){
   var tok=isAct?'<span class="token" title="Đến lượt"></span>':'';
   var tag=go?'button':'div';
   return '<'+tag+' class="bcard t-'+p.team+' '+p.status+(go?' go':'')+(pick||isAct?' pick':'')+'"'+(go?' data-act="chip" data-id="'+p.id+'" aria-label="Chọn số '+p.num+'"':'')+'>'+
-    tok+'<span class="num t-'+p.team+'">'+p.num+'</span>'+charFace(ch)+'<b>'+esc(p.name)+'</b>'+pips(p.hp)+'<span class="hpn">'+p.hp+'/'+HP0+' máu</span><small>'+st+(p.status==='out'?'':' · '+p.hand.length+' lá'+(p.pw?' · ×2':''))+'</small></'+tag+'>';
+    tok+'<span class="num t-'+p.team+'">'+p.num+'</span><div class="cw">'+charFace(ch)+(p.pw?fireHTML():'')+'</div><b>'+esc(p.name)+'</b>'+pips(p.hp)+'<span class="hpn">'+p.hp+'/'+MAXHP+' máu</span><small>'+st+(p.status==='out'?'':' · '+p.hand.length+' lá'+(p.pw?' · ×2':''))+'</small></'+tag+'>';
 }
 function boardRow(team,actor,m){
   var list=G.players.filter(function(p){return p.team===team});
@@ -790,7 +848,7 @@ function playBox(side){
 }
 function laneHTML(side){
   var D=G.duel,p=D[side],hp=shownHp(side);
-  return '<section class="lane t-'+p.team+'"><div class="lhead">'+(D.attId===p.id?'<span class="token on" title="Xuất quân"></span>':'')+'<b>'+esc(p.name)+'</b>'+pips(hp)+'<em>'+hp+'/'+HP0+' máu</em>'+(p.pw?'<span class="pwtag">Ngự Phong: ×2 · Phá phòng</span>':'')+'<span class="cntb">Bài trên tay: '+p.hand.length+'</span></div>'+
+  return '<section class="lane t-'+p.team+'"><div class="lhead">'+(D.attId===p.id?'<span class="token on" title="Xuất quân"></span>':'')+'<b>'+esc(p.name)+'</b>'+pips(hp)+'<em>'+hp+'/'+MAXHP+' máu</em>'+(p.pw?fireHTML(true)+'<span class="pwtag">Ngự Phong: ×2 · Phá phòng</span>':'')+'<span class="cntb">Bài trên tay: '+p.hand.length+'</span></div>'+
     '<div class="lrow"><div class="lbox"><div class="lcap">Khu tích lũy</div>'+zoneBox(p)+'</div>'+
     '<div class="lplay">'+playBox(side)+'</div>'+
     '<div class="lbox"><div class="lcap">Bài bỏ</div>'+discardBox(p)+'</div></div></section>';
@@ -874,10 +932,12 @@ function rulesModal(){
     '<p><b>Giai đoạn 3:</b> mỗi vòng hai bên úp một lá giữa bàn rồi mở cùng lúc. Mỗi người có <b>6 máu</b>. Chế độ 2 người: đánh hết bài thì ai ít máu hơn thua và bị loại, bằng máu thì cả hai bị loại. Chế độ 4 và 6 người: mỗi lần giao đấu chỉ một vòng, máu, bài trên tay, Khu Tích Lũy và Bài bỏ được giữ qua các lượt, ai hết máu thì bị loại.</p>'+
     '<p><b>Thứ tự xử lý:</b></p>'+
     '<p>1. <b>Khắc chế hệ:</b> Thanh tẩy hủy Khống chế, Khống chế hủy Cường hóa, Cường hóa hủy Thanh tẩy. Lá bị khắc chế mất kỹ năng. Cùng hệ thì cả hai kích hoạt.</p>'+
-    '<p>2. <b>Phòng ngự:</b> lá có [Chống đỡ] (Huyết Quỷ Chướng), [Né tránh] (Quy Hồi Tiêu Khí), [Ẩn thân] (Hiểm Họa Bẫy Mìn, Bóng Ma Rừng Già) hoặc [Miễn thương] (Thiết Nhân Bất Diệt) hiện biểu tượng phòng ngự (từ to thu nhỏ dần), không nhận sát thương từ đòn tấn công của kẻ địch trong vòng đó.</p>'+
-    '<p>3. <b>Tấn công và hiệu ứng:</b> mất máu từ Huyết Phong Trảm không bị chặn. Lạc Diệp Quy Căn gây 1 st vật lý; nếu hủy được Giao Kèo trong Khu Tích Lũy của mình thì gây thêm st bằng số máu mình đã mất. Ngạn Hồn Tiêu gây 1 st vật lý. Tiêu Sầu Tất Sát gây st bằng số lá đang có trong Khu Tích Lũy của mình. Quy Hồi Tiêu Khí thu hồi tối đa 2 lá Ngạn Hồn Tiêu từ Bài bỏ về tay. Hiểm Họa Bẫy Mìn gây 2 st nếu đối thủ cũng ra lá Cường hóa. Sát Thần Du Kích gây 3 st; nếu Khu Tích Lũy của mình có lá thì tự hủy 1 lá và gây 5 st.</p>'+
-    '<p><b>Kaze:</b> Lôi Phong Trảm gây 1 st phép, Tật Phong Trảm gây 1 st vật lý. Ngự Phong Hợp Kiếm: nếu kích hoạt thành công (không bị hủy), lá tấn công tiếp theo của Kaze gây gấp đôi st và kèm [Phá Phòng].</p>'+
+    '<p>2. <b>Phòng ngự:</b> lá có [Chống đỡ] (Huyết Quỷ Chướng), [Né tránh] (Quy Hồi Tiêu Khí, Thái Cực Huyễn Bộ), [Ẩn thân] (Hiểm Họa Bẫy Mìn, Bóng Ma Rừng Già) [Triệt tiêu] (Thái Cực Hấp Sát) hoặc [Miễn thương] (Thiết Nhân Bất Diệt) hiện biểu tượng phòng ngự (từ to thu nhỏ dần), không nhận sát thương từ đòn tấn công của kẻ địch trong vòng đó.</p>'+
+    '<p>3. <b>Tấn công và hiệu ứng:</b> mất máu từ Huyết Phong Trảm không bị chặn. Lạc Diệp Quy Căn gây 1 st vật lý; nếu hủy được Giao Kèo trong Khu Tích Lũy của mình thì gây thêm st bằng số máu mình đã mất. Ngạn Hồn Tiêu gây 1 st vật lý. Tiêu Sầu Tất Sát gây st bằng số lá đang có trong Khu Tích Lũy của mình. Quy Hồi Tiêu Khí thu hồi toàn bộ lá Ngạn Hồn Tiêu từ Bài bỏ về tay. Hiểm Họa Bẫy Mìn gây 2 st nếu đối thủ cũng ra lá Cường hóa. Sát Thần Du Kích gây 3 st; nếu Khu Tích Lũy của mình có lá thì tự hủy 1 lá và gây 5 st.</p>'+
+    '<p><b>Kaze:</b> Lôi Phong Trảm gây 1 st phép, Tật Phong Trảm gây 1 st vật lý. Ngự Phong Hợp Kiếm: nếu kích hoạt thành công (không bị hủy), Kaze nhận token lửa màu cam ở góc thẻ để nhớ buff; lá tấn công tiếp theo gây gấp đôi st và kèm [Phá Phòng], sau đòn đó token biến mất.</p>'+
     '<p><b>Alaric:</b> Thiết Nhân Bất Diệt có [Miễn thương]. Ba lá Vương Trảo Kích mỗi lá gây 2 st vật lý, bị khóa cho tới khi đã dùng đủ 1, 2, 3 lá Thiết Nhân Bất Diệt (theo thứ tự Thống, Thiết, Sát).</p>'+
+    '<p><b>Ketsuki:</b> Cuồng Ma Huyết Trảo gây 1 st phép rồi đánh thêm Huyết Trảo Áp Chế nếu còn trên tay. Huyết Trảo Áp Chế đánh thêm đúng 3 lá tấn công tiếp theo (Huyết Sát, Bạo Kích), bỏ qua [kháng phép] của mục tiêu. Huyết Trảo Bạo Kích gây 1 st phép, thành 4 st nếu được Áp Chế triệu hồi. Huyết Quỷ Trường Sinh có [Miễn thương] và tăng 4 máu. Tăng máu chỉ kích hoạt sau bước Phòng ngự và các đòn tấn công: nếu trong vòng đó người dùng nhận st từ đối thủ hoặc các hiệu ứng gây mất máu thì hiệu ứng tăng máu mất hiệu lực. Máu tối đa là '+MAXHP+'; từ 7 máu trở lên hiện trái tim (đỏ hoặc vàng theo phe) kèm số máu.</p>'+
+    '<p><b>Thái Hư:</b> Thái Cực Huyễn Bộ có [Né tránh]. Thái Cực Nhu Công (Khống chế) gây 2 st phép, bỏ qua [kháng phép]. Thái Cực Hấp Sát có [Triệt tiêu]: không nhận st từ đòn tấn công và tăng máu bằng số st đã triệt tiêu, tối đa 5 máu.</p>'+
     '<p><b>Phá Phòng:</b> bỏ qua mọi phòng ngự khác, trừ [Miễn thương].</p>'+
     '<p><b>Khu Tích Lũy:</b> Giao Kèo Huyết Quỷ (nếu không bị khắc chế) và Ngạn Hồn Tiêu (nếu bị Khống chế hủy) đi vào Khu Tích Lũy. Bóng Ma Rừng Già cũng vào đó khi phe địch còn đủ 3 người và kỹ năng không bị hủy. Lá bị hủy hoặc đã dùng nằm ở Bài bỏ, góc phải mỗi người.</p>'+
     '<p><b>Hết trận:</b> chế độ 4 và 6 người kết thúc khi một phe bị loại hết hoặc không ai còn bài, khi đó phe còn nhiều người sống hơn thắng, bằng nhau thì so tổng máu. Chế độ 2 người kết thúc sau trận đấu.</p>'+
@@ -987,7 +1047,7 @@ function startMatches(){
 function resolve(A,B,ca,cb){
   var P={me:A,opp:B},C={me:ca,opp:cb};
   var r={act:{me:!!ca,opp:!!cb},def:{me:false,opp:false},hp:{me:A.hp,opp:B.hp},
-    toZone:{me:false,opp:false},destroy:{me:false,opp:false},destroyZone:{me:-1,opp:-1},recall:{me:0,opp:0},setBuff:{me:false,opp:false},useBuff:{me:false,opp:false},lines:[]};
+    toZone:{me:false,opp:false},destroy:{me:false,opp:false},destroyZone:{me:-1,opp:-1},recall:{me:0,opp:0},chain:{me:[],opp:[]},setBuff:{me:false,opp:false},useBuff:{me:false,opp:false},lines:[]};
   function D(s){return C[s]?DEFS[C[s].def]:null}
   function oth(s){return s==='me'?'opp':'me'}
   var SIDES=['me','opp'];
@@ -1013,10 +1073,10 @@ function resolve(A,B,ca,cb){
   });
   if(!r.def.me&&!r.def.opp)r.lines.push({s:3,t:'Không ai phòng ngự.'});
   // 3. hiệu ứng và tấn công
-  var eff=[];
+  var eff=[],lostHp={me:false,opp:false};
   SIDES.forEach(function(s){
     if(r.act[s]&&D(s).id==='phongtram'){
-      r.hp.me=Math.max(0,r.hp.me-1);r.hp.opp=Math.max(0,r.hp.opp-1);
+      r.hp.me=Math.max(0,r.hp.me-1);r.hp.opp=Math.max(0,r.hp.opp-1);lostHp.me=lostHp.opp=true;
       eff.push(D(s).name+': '+A.name+' và '+B.name+' cùng mất 1 máu.');
     }
   });
@@ -1028,10 +1088,12 @@ function resolve(A,B,ca,cb){
     }
     if(r.act[s]&&D(s).id==='bongma'&&foeCount(s)>=3){r.toZone[s]=true;eff.push(P[s].name+' đưa Bóng Ma Rừng Già vào Khu Tích Lũy (phe địch đủ 3 người).')}
     if(r.act[s]&&D(s).id==='quyhoi'){
-      var nRec=Math.min(2,P[s].discard.filter(function(c){return c.def==='nganhon'}).length);
+      var nRec=P[s].discard.filter(function(c){return c.def==='nganhon'}).length;
       r.recall[s]=nRec;
-      eff.push(nRec?P[s].name+' thu hồi '+nRec+' lá Ngạn Hồn Tiêu từ Bài bỏ về tay.':'Quy Hồi Tiêu Khí: Bài bỏ của '+P[s].name+' không có Ngạn Hồn Tiêu để thu hồi.');
+      eff.push(nRec?P[s].name+' thu hồi '+nRec+' lá Ngạn Hồn Tiêu từ Bài bỏ về tay (toàn bộ).':'Quy Hồi Tiêu Khí: Bài bỏ của '+P[s].name+' không có Ngạn Hồn Tiêu để thu hồi.');
     }
+  });
+  SIDES.forEach(function(s){
   });
   var snap={me:r.hp.me,opp:r.hp.opp},atk=[];
   SIDES.forEach(function(s){
@@ -1039,7 +1101,7 @@ function resolve(A,B,ca,cb){
       var dmg=1;
       if(P[s].zone.some(function(c){return c.def==='giaokeo'})){
         r.destroy[s]=true;
-        var extra=HP0-snap[s];
+        var extra=Math.max(0,HP0-snap[s]);
         dmg+=extra;
         eff.push('Lạc Diệp Quy Căn của '+P[s].name+' hủy Giao Kèo Huyết Quỷ trong Khu Tích Lũy: thêm '+extra+' st bằng số máu đã mất.');
       }
@@ -1068,12 +1130,50 @@ function resolve(A,B,ca,cb){
     }
     if(r.act[s]&&D(s).id==='nguphong'){r.setBuff[s]=true;eff.push(P[s].name+' kích hoạt Ngự Phong Hợp Kiếm: lá tấn công tiếp theo gây gấp đôi st và kèm Phá Phòng.')}
     if(r.act[s]&&D(s).unlock)atk.push({from:s,to:oth(s),dmg:2});
+    if(r.act[s]&&D(s).id==='huyetsat')atk.push({from:s,to:oth(s),dmg:1,src:'Cuồng Nhân Huyết Sát'});
+    if(r.act[s]&&D(s).id==='baokich')atk.push({from:s,to:oth(s),dmg:1,magic:true,src:'Huyết Trảo Bạo Kích'});
+    var summon=false;
+    if(r.act[s]&&D(s).id==='huyettrao'){
+      atk.push({from:s,to:oth(s),dmg:1,magic:true,src:'Cuồng Ma Huyết Trảo'});
+      var ap=P[s].hand.filter(function(c){return c.def==='apche'})[0];
+      if(ap){summon=true;r.chain[s]=[ap];eff.push('Cuồng Ma Huyết Trảo của '+P[s].name+' đánh thêm Huyết Trảo Áp Chế.')}
+      else eff.push('Cuồng Ma Huyết Trảo: '+P[s].name+' không còn Huyết Trảo Áp Chế trên tay.');
+    }
+    if(summon||(r.act[s]&&D(s).id==='apche')){
+      var pool=P[s].hand.filter(function(c){return c.def==='huyetsat'}).concat(P[s].hand.filter(function(c){return c.def==='baokich'})).slice(0,3);
+      r.chain[s]=(r.chain[s]||[]).concat(pool);
+      if(!pool.length)eff.push('Huyết Trảo Áp Chế: '+P[s].name+' không còn lá tấn công nào trên tay.');
+      else eff.push('Huyết Trảo Áp Chế: '+P[s].name+' đánh thêm '+pool.length+' lá tấn công tiếp theo, bỏ qua [kháng phép].');
+      pool.forEach(function(c){
+        if(c.def==='baokich')atk.push({from:s,to:oth(s),dmg:4,magic:true,src:'Huyết Trảo Bạo Kích, triệu hồi bởi Áp Chế: 1 + 3 st'});
+        else atk.push({from:s,to:oth(s),dmg:1,src:'Cuồng Nhân Huyết Sát'});
+      });
+    }
+  });
+  var hit={me:false,opp:false},absorb={me:0,opp:0};
+  SIDES.forEach(function(s){
+    if(r.act[s]&&D(s).id==='nhucong')atk.push({from:s,to:oth(s),dmg:2,magic:true,src:'Thái Cực Nhu Công'});
   });
   atk.forEach(function(a){
     var kind=a.magic?'st phép':'st vật lý',dn=r.def[a.to]?D(a.to).defense:null;
     if(dn&&a.pierce&&dn!=='Miễn thương'){eff.push('Phá Phòng: đòn của '+P[a.from].name+' xuyên qua ['+dn+'] của '+P[a.to].name+'.');dn=null}
-    if(dn){eff.push(P[a.to].name+(dn==='Né tránh'?' né toàn bộ ':(dn==='Ẩn thân'?' ẩn thân, không nhận ':(dn==='Miễn thương'?' miễn thương, không nhận ':' chống đỡ toàn bộ ')))+a.dmg+' '+kind+' từ '+P[a.from].name+'.')}
-    else{r.hp[a.to]=Math.max(0,r.hp[a.to]-a.dmg);eff.push(P[a.from].name+' gây '+a.dmg+' '+kind+' cho '+P[a.to].name+'.')}
+    if(dn){eff.push(P[a.to].name+(dn==='Né tránh'?' né toàn bộ ':(dn==='Ẩn thân'?' ẩn thân, không nhận ':(dn==='Miễn thương'?' miễn thương, không nhận ':(dn==='Triệt tiêu'?' triệt tiêu, không nhận ':' chống đỡ toàn bộ '))))+a.dmg+' '+kind+' từ '+P[a.from].name+'.');if(dn==='Triệt tiêu')absorb[a.to]+=a.dmg}
+    else{hit[a.to]=true;r.hp[a.to]=Math.max(0,r.hp[a.to]-a.dmg);eff.push(P[a.from].name+' gây '+a.dmg+' '+kind+(a.src?' ('+a.src+')':'')+' cho '+P[a.to].name+'.')}
+  });
+  // Hấp Sát: tăng máu bằng st đã triệt tiêu (tối đa 5)
+  SIDES.forEach(function(s){
+    if(r.act[s]&&D(s).id==='hapsat'){
+      var g=Math.min(5,absorb[s]),b0=r.hp[s];r.hp[s]=Math.min(MAXHP,r.hp[s]+g);
+      eff.push(g?P[s].name+' hấp thụ '+absorb[s]+' st của đối thủ: tăng '+(r.hp[s]-b0)+' máu'+(absorb[s]>5?' (tối đa 5 máu)':'')+'.':'Thái Cực Hấp Sát của '+P[s].name+': đối thủ không gây st nào để triệt tiêu.');
+    }
+  });
+  // tăng máu Trường Sinh: tính sau phòng ngự và các đòn tấn công; nếu nhận st từ đối thủ hoặc hiệu ứng gây mất máu thì mất hiệu lực
+  SIDES.forEach(function(s){
+    if(r.act[s]&&D(s).id==='truongsinh'){
+      if(hit[s]||lostHp[s]){eff.push('Huyết Quỷ Trường Sinh của '+P[s].name+' mất hiệu lực tăng máu vì đã nhận st từ đối thủ hoặc bị hiệu ứng gây mất máu.');return}
+      var before=r.hp[s];r.hp[s]=Math.min(MAXHP,r.hp[s]+4);
+      eff.push(P[s].name+' dùng Huyết Quỷ Trường Sinh: tăng '+(r.hp[s]-before)+' máu'+(r.hp[s]-before<4?' (đạt tối đa '+MAXHP+')':'')+'.');
+    }
   });
   if(!eff.length)eff.push('Không có hiệu ứng nào xảy ra.');
   eff.forEach(function(t){r.lines.push({s:4,t:t})});
@@ -1091,6 +1191,7 @@ function applyRes(D){
       if(i>=0)p.discard.push(p.zone.splice(i,1)[0]);
     }
     if(r.destroyZone[s]>=0&&p.zone.length){p.discard.push(p.zone.splice(r.destroyZone[s],1)[0])}
+    (r.chain&&r.chain[s]||[]).forEach(function(cc){var ci=p.hand.indexOf(cc);if(ci>=0)p.discard.push(p.hand.splice(ci,1)[0])});
     if(c){if(r.toZone[s])p.zone.push(c);else p.discard.push(c)}
     for(var k=0;k<(r.recall[s]||0);k++){
       var j=p.discard.findIndex(function(z){return z.def==='nganhon'});
@@ -1120,6 +1221,14 @@ function botChoose(p,opp){
     if(d==='nguphong')return p.pw?0.5:3;
     if(d==='thietnhan')return p.hp<=2?5:2.2;
     if(d==='thongvuong'||d==='thietvuong'||d==='satvuong')return 4;
+    if(d==='huyettrao')return 2+(p.hand.some(function(c){return c.def==='apche'})?1+p.hand.filter(function(c){return c.def==='huyetsat'||c.def==='baokich'}).length*1.5:0);
+    if(d==='apche')return 1.5+p.hand.filter(function(c){return c.def==='huyetsat'||c.def==='baokich'}).length*1.5;
+    if(d==='huyetsat')return 3;
+    if(d==='baokich')return 2.5;
+    if(d==='huyenbo')return p.hp<=3?4:2.5;
+    if(d==='nhucong')return 3.5;
+    if(d==='hapsat')return p.hp<=5?5:2.5;
+    if(d==='truongsinh')return p.hp<=3?5:(p.hp<MAXHP-2?2:0.3);
     return 1;
   });
   var sum=w.reduce(function(a,b){return a+b},0),x=Math.random()*sum,i=0;
