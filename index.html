@@ -398,7 +398,7 @@ try{
     assetMap=old;
   }
 }catch(e){assetMap={}}
-var IDB=null;
+var IDB=null, dlSrc={}, dlInfo={busy:0,total:0,done:0,fail:0};
 function idbOpen(cb){
   try{var q=indexedDB.open('rodan-files',1);
     q.onupgradeneeded=function(){q.result.createObjectStore('f')};
@@ -415,7 +415,21 @@ function idbLoad(done){
     q.onsuccess=function(){
       var c=q.result;
       if(!c){done();return}
-      var k=String(c.key),u=URL.createObjectURL(c.value);
+      var k=String(c.key),u=null;
+      if(k.indexOf('dla:')===0){
+        var ak=k.slice(4),av=c.value;
+        if(av&&av.blob&&av.url===acur(ak))AU.dl[ak]=URL.createObjectURL(av.blob);
+        else idbDel(k);
+        c.continue();return;
+      }
+      if(k.indexOf('dl:')===0){
+        // ảnh đã tải về: chỉ dùng nếu còn đúng đường dẫn đang cấu hình, nếu không là bản cũ nên bỏ qua
+        var dk=k.slice(3),dv=c.value;
+        if(dv&&dv.blob&&dv.url===curPath(dk))dlSrc[dk]=URL.createObjectURL(dv.blob);
+        else idbDel(k);
+        c.continue();return;
+      }
+      u=URL.createObjectURL(c.value);
       if(k.indexOf('img:')===0)sessionSrc[k.slice(4)]=u;
       else if(k.indexOf('aud:')===0)AU.sess[k.slice(4)]=u;
       c.continue();
@@ -430,7 +444,84 @@ function defPath(key){
   m=/^(.+)_(\d+)$/.exec(key);
   return './assets/'+m[1]+'/skill_'+m[2]+'.jpg';
 }
-function src(key){return sessionSrc[key]||assetMap[key]||defPath(key)}
+/* Quy tắc ưu tiên nguồn ảnh (từ cao xuống thấp):
+   1. Ảnh chọn từ máy (lưu vĩnh viễn trong trình duyệt)
+   2. Ảnh đã tải về một lần và lưu vĩnh viễn (IndexedDB, khóa 'dl:'), chỉ dùng khi còn đúng đường dẫn đang cấu hình
+   3. Đường dẫn tùy chỉnh trong Quản trị
+   4. Đường dẫn mặc định ./assets/...
+   Ảnh ở mục 3-4 được tải nền một lần rồi chuyển thành mục 2. Có bản cập nhật mới thì vào Quản trị bấm "Xóa ảnh đã tải" để tải lại. */
+function curPath(key){return assetMap[key]||defPath(key)}
+function src(key){return sessionSrc[key]||dlSrc[key]||curPath(key)}
+function allImgKeys(){
+  var ks=[];
+  CHARACTERS.forEach(function(ch){ks.push(ch.key);buildDeck(ch.id).forEach(function(c){ks.push(c.key)})});
+  return ks;
+}
+function dlStatText(){
+  var ks=allImgKeys(),n=0;
+  ks.forEach(function(k){if(dlSrc[k])n++});
+  var an=0;AKEYS.forEach(function(a){if(AU.dl[a.key])an++});
+  return 'Đã tải và lưu '+n+'/'+ks.length+' ảnh, '+an+'/'+AKEYS.length+' âm thanh (không có file thì im lặng) trong trình duyệt'+(dlInfo.busy?' (đang tải nền…)':'')+(dlInfo.fail?' · '+dlInfo.fail+' ảnh chưa tải được':'')+'.';
+}
+function cacheAud(k,fresh,cb){
+  if(AU.sess[k]||AU.dl[k]||!window.fetch||!IDB){cb&&cb();return}
+  var url=acur(k);
+  dlInfo.busy++;
+  fetch(url,fresh?{cache:'reload'}:{}).then(function(r){
+    if(!r.ok)throw 0;return r.blob();
+  }).then(function(b){
+    if(!b||!b.size||(b.type&&b.type.indexOf('text/html')===0))throw 0;
+    if(acur(k)!==url||AU.sess[k])return;
+    idbPut('dla:'+k,{url:url,blob:b});
+    AU.dl[k]=URL.createObjectURL(b);delete AU.bad[url];
+  }).catch(function(){}).then(function(){dlInfo.busy--;dlRefreshStat();cb&&cb()});
+}
+function dlRefreshStat(){var e=document.getElementById('dlstat');if(e)e.textContent=dlStatText()}
+function cacheKey(k,fresh,cb){
+  if(sessionSrc[k]||dlSrc[k]||!window.fetch||!IDB){cb&&cb();return}
+  var url=curPath(k);
+  dlInfo.busy++;
+  fetch(url,fresh?{cache:'reload'}:{}).then(function(r){
+    if(!r.ok)throw 0;
+    return r.blob();
+  }).then(function(b){
+    if(!b||!b.size||(b.type&&b.type.indexOf('image')!==0))throw 0;
+    if(curPath(k)!==url||sessionSrc[k])return; // đường dẫn đã đổi trong lúc tải
+    idbPut('dl:'+k,{url:url,blob:b});
+    dlSrc[k]=URL.createObjectURL(b);
+  }).catch(function(){dlInfo.fail++}).then(function(){
+    dlInfo.busy--;dlRefreshStat();cb&&cb();
+  });
+}
+function cacheAll(fresh){
+  dlInfo.fail=0;
+  var q=allImgKeys().filter(function(k){return !sessionSrc[k]&&!dlSrc[k]}),run=0;
+  function next(){
+    var k=q.shift();
+    if(!k){return}
+    cacheKey(k,fresh,next);
+  }
+  var aq=AKEYS.map(function(a){return a.key}).filter(function(k){return !AU.sess[k]&&!AU.dl[k]});
+  function anext(){var k=aq.shift();if(k)cacheAud(k,fresh,anext)}
+  for(var i=0;i<4;i++){next();anext()}
+  dlRefreshStat();
+}
+function clearDl(cb){
+  Object.keys(dlSrc).forEach(function(k){try{URL.revokeObjectURL(dlSrc[k])}catch(e){}});
+  dlSrc={};
+  Object.keys(AU.dl).forEach(function(k){try{URL.revokeObjectURL(AU.dl[k])}catch(e){}});AU.dl={};AU.bad={};
+  if(!IDB){cb&&cb();return}
+  try{
+    var st=IDB.transaction('f','readwrite').objectStore('f'),q=st.openCursor();
+    q.onsuccess=function(){
+      var c=q.result;
+      if(!c){cb&&cb();return}
+      if(/^dla?:/.test(String(c.key)))c.delete();
+      c.continue();
+    };
+    q.onerror=function(){cb&&cb()};
+  }catch(e){cb&&cb()}
+}
 
 function unlocked(p,c){
   var u=DEFS[c.def].unlock;if(!u)return true;
@@ -446,27 +537,27 @@ function buildDeck(chId){
 }
 
 /* ---------- âm thanh ----------
-   File mặc định: ./assets/audio/{ui,bgm,sfx,voice}/<tên>.mp3. Thiếu file thì hiệu ứng và nhạc nền dùng âm tổng hợp (WebAudio),
+   File mặc định: ./assets/audio/{ui,bgm,sfx,voice}/<tên>.mp3. Thiếu file thì hiệu ứng và nhạc nền im lặng (không còn âm tổng hợp mặc định),
    lời thoại chỉ hiện phụ đề. Đường dẫn đổi được trong Quản trị. */
-var AU={sfxOn:true,musicOn:true,unlocked:false,ctx:null,sfxG:null,nbuf:null,bad:{},sess:{},map:{},bgmEl:null,bgmKey:null,bgmOk:false,syn:null};
+var AU={sfxOn:true,musicOn:true,unlocked:false,ctx:null,sfxG:null,nbuf:null,bad:{},sess:{},dl:{},map:{},bgmEl:null,bgmKey:null,bgmOk:false,syn:null};
 var LS_AUD='rodan-audio-v1',LS_AON='rodan-audio-on';
 try{AU.map=JSON.parse(localStorage.getItem(LS_AUD)||'{}')||{}}catch(e){AU.map={}}
 try{var ao=JSON.parse(localStorage.getItem(LS_AON)||'null');if(ao){AU.sfxOn=ao.sfx!==false;AU.musicOn=ao.music!==false}}catch(e){}
 function saveAud(){try{localStorage.setItem(LS_AUD,JSON.stringify(AU.map))}catch(e){}}
 function saveAon(){try{localStorage.setItem(LS_AON,JSON.stringify({sfx:AU.sfxOn,music:AU.musicOn}))}catch(e){}}
 function adefPath(k){var m=/^(sfx|voice|bgm|ui)_(.+)$/.exec(k);return './assets/audio/'+m[1]+'/'+m[2]+'.mp3'}
-function asrc(k){return AU.sess[k]||AU.map[k]||adefPath(k)}
+function acur(k){return AU.map[k]||adefPath(k)}
+function asrc(k){return AU.sess[k]||AU.dl[k]||acur(k)}
 function kindOf(k){return k.indexOf('voice_')===0?'voice':(k.indexOf('bgm_')===0?'bgm':'sfx')}
 
 var AKEYS=[];
 function akey(k,label,grp){AKEYS.push({key:k,label:label,grp:grp})}
 [['ui_tap','Chạm giao diện'],['ui_select','Chọn thẻ, chọn mục tiêu'],['ui_confirm','Xác nhận, vào trận'],['ui_flip','Lật thẻ'],
- ['ui_reveal','Mở bài giữa bàn'],['ui_defend','Phòng ngự, ẩn thân'],['ui_hit','Trúng đòn, mất máu'],['ui_win','Thắng trận'],['ui_lose','Thua trận']
+ ['ui_reveal','Mở bài giữa bàn'],['ui_defend','Phòng ngự, ẩn thân'],['ui_hit','Trúng đòn, mất máu'],['sfx_attack','Tấn công chung (mọi chiêu)'],['ui_win','Thắng trận'],['ui_lose','Thua trận']
 ].forEach(function(a){akey(a[0],a[1],'Âm thanh giao diện')});
 akey('bgm_menu','Nhạc nền menu, chọn tướng, nhận bài','Nhạc nền');
 akey('bgm_battle','Nhạc nền bàn chiến và giao chiến','Nhạc nền');
 CHARACTERS.forEach(function(ch){akey('voice_char_'+ch.id,'Lời thoại thẻ '+ch.name,'Lời thoại thẻ nhân vật')});
-Object.keys(DEFS).forEach(function(id){akey('sfx_'+id,'Âm chiêu '+DEFS[id].name,'Âm thanh từng chiêu')});
 Object.keys(DEFS).forEach(function(id){akey('voice_'+id,'Lời thoại '+DEFS[id].name,'Lời thoại từng chiêu')});
 
 // công thức âm tổng hợp: ['t',kiểu,f0,f1,dài,to,trễ] hoặc ['n',lọc0,lọc1,dài,to,trễ]
@@ -478,33 +569,9 @@ var RC={
   ui_reveal:[['t','sine',260,620,.18,.3,0],['n',4000,800,.12,.15,0]],
   ui_defend:[['t','triangle',220,330,.25,.35,0],['t','square',110,90,.25,.15,0]],
   ui_hit:[['n',2500,150,.22,.5,0],['t','sine',160,50,.25,.5,0]],
+  sfx_attack:[['n',6000,500,.2,.4,0],['t','sawtooth',800,150,.22,.25,0],['t','sine',140,50,.3,.4,.06]],
   ui_win:[['t','triangle',523,523,.14,.3,0],['t','triangle',659,659,.14,.3,.14],['t','triangle',784,784,.14,.3,.28],['t','triangle',1047,1047,.4,.3,.42]],
   ui_lose:[['t','sawtooth',392,392,.2,.18,0],['t','sawtooth',311,311,.2,.18,.2],['t','sawtooth',233,200,.5,.18,.4]],
-  sfx_phongtram:[['t','sawtooth',900,120,.3,.22,0],['n',5000,300,.25,.35,0]],
-  sfx_quychuong:[['t','square',200,200,.3,.15,0],['t','triangle',400,300,.35,.3,0],['n',800,300,.2,.2,0]],
-  sfx_lacdiep:[['n',6000,1500,.4,.3,0],['t','triangle',500,800,.25,.2,.05]],
-  sfx_giaokeo:[['t','sawtooth',150,110,.4,.25,0],['t','sine',220,200,.4,.25,.1]],
-  sfx_nganhon:[['t','sine',700,1300,.25,.3,0],['t','triangle',1400,1800,.15,.15,.12]],
-  sfx_tieusau:[['t','sine',90,45,.45,.5,0],['n',3000,200,.4,.45,0],['t','sawtooth',300,100,.3,.2,.05]],
-  sfx_quyhoi:[['t','triangle',400,900,.35,.3,0],['t','sine',800,1200,.2,.2,.2]],
-  sfx_baymin:[['t','square',1500,1500,.03,.2,0],['t','sine',110,40,.5,.6,.18],['n',2500,100,.5,.6,.18]],
-  sfx_bongma:[['n',1800,400,.45,.3,0],['t','triangle',250,120,.45,.25,.05]],
-  sfx_satthan:[['n',7000,800,.12,.4,0],['n',7000,800,.12,.4,.12],['n',7000,800,.12,.4,.24],['t','sine',160,60,.4,.5,.3]],
-  sfx_loiphong:[['n',8000,500,.12,.4,0],['t','sawtooth',1800,200,.2,.25,0],['t','sine',90,50,.3,.4,.08]],
-  sfx_tatphong:[['n',6000,1200,.18,.3,0],['t','triangle',900,300,.15,.25,0]],
-  sfx_nguphong:[['t','sine',300,600,.3,.25,0],['n',2000,800,.3,.15,0]],
-  sfx_thietnhan:[['t','square',150,150,.3,.2,0],['t','triangle',300,200,.35,.3,0]],
-  sfx_thongvuong:[['n',4000,300,.2,.4,0],['t','sawtooth',200,70,.3,.3,0]],
-  sfx_thietvuong:[['n',4500,300,.22,.4,0],['t','sawtooth',170,60,.35,.35,0]],
-  sfx_satvuong:[['n',5000,250,.25,.45,0],['t','sawtooth',140,45,.45,.4,0],['t','sine',70,40,.4,.5,.1]],
-  sfx_huyettrao:[['n',6000,300,.3,.45,0],['t','sawtooth',600,80,.35,.3,0],['t','sine',120,50,.4,.4,.1]],
-  sfx_huyenbo:[['t','sine',500,900,.25,.25,0],['n',1500,500,.15,.2,0]],
-  sfx_nhucong:[['t','sine',300,500,.3,.35,0],['t','triangle',600,200,.25,.3,.1]],
-  sfx_hapsat:[['t','sine',900,200,.35,.4,0],['t','sine',200,400,.3,.4,.15]],
-  sfx_apche:[['n',5500,300,.28,.45,0],['t','sawtooth',420,70,.35,.35,0],['t','sine',100,45,.4,.45,.1]],
-  sfx_huyetsat:[['n',5000,600,.15,.35,0],['t','sawtooth',500,150,.2,.25,0]],
-  sfx_baokich:[['n',7000,300,.3,.5,0],['t','sine',200,40,.5,.55,0]],
-  sfx_truongsinh:[['t','sine',300,700,.4,.3,0],['t','triangle',600,1000,.4,.25,.15],['t','square',150,150,.3,.12,0]]
 };
 function actx(){
   if(!AU.ctx){
@@ -541,9 +608,9 @@ function synth(k){
 function playKey(k){
   if(!AU.sfxOn||!AU.unlocked)return;
   var kind=kindOf(k),url=asrc(k);
-  if(AU.bad[url]){if(kind!=='voice')synth(k);return}
+  if(AU.bad[url])return;
   var a=new Audio(url),done=false;
-  function fb(){if(done)return;done=true;AU.bad[url]=true;if(kind!=='voice')synth(k)}
+  function fb(){if(done)return;done=true;AU.bad[url]=true}
   a.addEventListener('error',fb);
   a.volume=kind==='voice'?1:.9;
   var p=a.play();
@@ -576,7 +643,7 @@ function onStage(D,st){
   if(st===4){
     ['me','opp'].forEach(function(s,i){
       var c=D.table[s];
-      if(c&&r.act[s])sfx('sfx_'+c.def,i?220:0);
+      if(c&&r.act[s]&&!DEFS[c.def].defense)sfx('sfx_attack',i?220:0);
     });
     if(r.hp.me<D.me.hp||r.hp.opp<D.opp.hp)sfx('ui_hit',350);
   }
@@ -615,10 +682,10 @@ function synBgm(k){
 function startBgm(k){
   var url=asrc(k);
   AU.bgmKey=k;AU.bgmOk=true;
-  if(AU.bad[url]){synBgm(k);return}
+  if(AU.bad[url])return;
   var a=new Audio(url),done=false;
   a.loop=true;a.volume=.45;AU.bgmEl=a;
-  function fb(){if(done||AU.bgmEl!==a)return;done=true;AU.bad[url]=true;AU.bgmEl=null;synBgm(k)}
+  function fb(){if(done||AU.bgmEl!==a)return;done=true;AU.bad[url]=true;AU.bgmEl=null}
   a.addEventListener('error',fb);
   var p=a.play();
   if(p&&p.catch)p.catch(function(e){
@@ -645,7 +712,7 @@ function aprobe(k){
   var a=new Audio();
   a.preload='auto';
   a.onloadedmetadata=function(){set('Tải được','ok')};
-  a.onerror=function(){set(kindOf(k)==='voice'?'Không có file (chỉ phụ đề)':'Không có file, dùng âm tổng hợp','bad')};
+  a.onerror=function(){set(kindOf(k)==='voice'?'Không có file (chỉ phụ đề)':'Không có file (im lặng)','bad')};
   a.src=asrc(k);
 }
 
@@ -956,7 +1023,7 @@ function adminModal(){
     addRow(ch.key,'Thẻ nhân vật '+ch.name,charFace(ch));
     buildDeck(ch.id).forEach(function(c){addRow(c.key,DEFS[c.def].name+' '+c.n+'/'+ch.total+' ('+ch.name+')',faceHTML(c))});
   });
-  rows+='<p class="muted" style="margin:0;font-size:2.5cqw">Âm thanh: mặc định ./assets/audio/{ui,bgm,sfx,voice}/tên.mp3. Thiếu file thì hiệu ứng và nhạc nền dùng âm tổng hợp, lời thoại chỉ hiện phụ đề.</p>';
+  rows+='<p class="muted" style="margin:0;font-size:2.5cqw">Âm thanh: mặc định ./assets/audio/{ui,bgm,sfx,voice}/tên.mp3. Thiếu file thì hiệu ứng và nhạc nền im lặng, lời thoại chỉ hiện phụ đề.</p>';
   var lastG='';
   AKEYS.forEach(function(a){
     if(a.grp!==lastG){lastG=a.grp;rows+='<h4 style="margin:1cqw 0 0;font-size:3.2cqw">'+esc(a.grp)+'</h4>'}
@@ -970,7 +1037,9 @@ function adminModal(){
   });
   showModal('<div class="panel" style="max-height:96%"><h4>Quản lý assets</h4>'+
     '<div class="row2"><button class="btn small" data-act="toggleadm2">'+(G.admin?'Đang hiện đường dẫn dưới thẻ':'Đang ẩn đường dẫn dưới thẻ')+'</button></div>'+
-    '<p class="muted" style="margin:0;font-size:2.5cqw">Đường dẫn tương đối (./assets/...) hoặc địa chỉ ảnh đầy đủ. Ảnh và âm thanh chọn từ máy được lưu vĩnh viễn trong trình duyệt này (nút Về mặc định sẽ xóa). Một số nơi chặn ảnh từ trang web khác, khi đó hãy đặt ảnh cạnh file game.</p>'+
+    '<div class="msg" style="font-size:2.7cqw"><b>Ảnh đã tải</b>: game tải mỗi ảnh một lần từ đường dẫn rồi lưu vĩnh viễn trong trình duyệt, lần sau mở lên dùng luôn bản đã lưu. Khi có ảnh mới, bấm nút dưới đây để xóa bản đã lưu và tải lại.<br><span id="dlstat" class="muted">'+esc(dlStatText())+'</span></div>'+
+    '<div class="row2"><button class="btn small" data-act="cleardl">Xóa ảnh đã tải để cập nhật</button></div>'+
+    '<p class="muted" style="margin:0;font-size:2.5cqw">Ảnh và âm thanh dùng chung quy tắc: ảnh/file chọn từ máy, rồi ảnh đã tải và lưu, rồi đường dẫn tùy chỉnh, rồi đường dẫn mặc định. Đường dẫn tương đối (./assets/...) hoặc địa chỉ ảnh đầy đủ. Ảnh và âm thanh chọn từ máy được lưu vĩnh viễn trong trình duyệt này (nút Về mặc định sẽ xóa). Một số nơi chặn ảnh từ trang web khác, khi đó hãy đặt ảnh cạnh file game.</p>'+
     '<div class="list">'+rows+'</div>'+
     '<div class="acts"><button class="btn small" data-act="resetassets">Về mặc định</button><button class="btn primary small" data-act="closem">Xong</button></div></div>');
 }
@@ -1411,14 +1480,24 @@ var ACT={
     if(!inp)return;
     var v=inp.value.trim();
     delete sessionSrc[k];idbDel('img:'+k);
+    if(dlSrc[k]){try{URL.revokeObjectURL(dlSrc[k])}catch(e){}delete dlSrc[k]}
+    idbDel('dl:'+k);
     if(!v||v===defPath(k))delete assetMap[k];else assetMap[k]=v;
     saveAssets();
     var row=document.querySelector('.arow[data-key="'+k+'"] img');
     if(row){row.style.display='';row.src=src(k)}
     testImage(k,src(k));
+    cacheKey(k,true);
     render();
   },
-  resetassets:function(){assetMap={};sessionSrc={};idbClear();saveAssets();AU.map={};AU.sess={};AU.bad={};saveAud();stopBgm();adminModal();render()},
+  cleardl:function(){
+    clearDl(function(){
+      dlInfo.fail=0;
+      adminModal();render();
+      cacheAll(true);
+    });
+  },
+  resetassets:function(){assetMap={};sessionSrc={};dlSrc={};idbClear();saveAssets();setTimeout(function(){cacheAll(true)},300);AU.map={};AU.sess={};AU.dl={};AU.bad={};saveAud();stopBgm();adminModal();render()},
   mute:function(){var on=!(AU.sfxOn||AU.musicOn);AU.sfxOn=on;AU.musicOn=on;saveAon();render()},
   togsfx:function(){AU.sfxOn=!AU.sfxOn;saveAon();render()},
   togmusic:function(){AU.musicOn=!AU.musicOn;saveAon();render()},
@@ -1427,8 +1506,10 @@ var ACT={
     if(!inp)return;
     var v=inp.value.trim();
     delete AU.sess[k];idbDel('aud:'+k);
+    if(AU.dl[k]){try{URL.revokeObjectURL(AU.dl[k])}catch(e){}delete AU.dl[k]}
+    idbDel('dla:'+k);
     if(!v||v===adefPath(k))delete AU.map[k];else AU.map[k]=v;
-    saveAud();AU.bad={};stopBgm();syncBgm();aprobe(k);
+    saveAud();AU.bad={};cacheAud(k,true,function(){stopBgm();syncBgm()});stopBgm();syncBgm();aprobe(k);
   },
   aplay:function(t){
     var k=t.dataset.key;
@@ -1469,6 +1550,6 @@ frame.addEventListener('change',function(e){
 });
 
 render();
-idbOpen(function(){idbLoad(function(){AU.bad={};render()})});
+idbOpen(function(){idbLoad(function(){AU.bad={};render();cacheAll(false)})});
 })();
 </script>
