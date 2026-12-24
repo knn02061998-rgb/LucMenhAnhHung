@@ -352,7 +352,17 @@ var DEFS={
   nhucong:{id:'nhucong',name:'Thái Cực Nhu Công',short:'Nhu Công',type:'control',copies:[4,5],
     desc:'(Xuyên phép) Gây 2 st phép cho 1 mục tiêu. Bỏ qua [kháng phép].'},
   hapsat:{id:'hapsat',name:'Thái Cực Hấp Sát',short:'Hấp Sát',type:'buff',defense:'Triệt tiêu',copies:[6],
-    desc:'[Triệt tiêu] Không nhận st từ đòn tấn công, tăng máu bản thân bằng số st của đối thủ (tối đa 5 máu).'}
+    desc:'[Triệt tiêu] Không nhận st từ đòn tấn công, tăng máu bản thân bằng số st của đối thủ (tối đa 5 máu).'},
+  batbai:{id:'batbai',name:'Ma Vương Bất Bại',short:'Bất Bại',type:'buff',copies:[1],
+    desc:'Khi bị hạ trong lượt này, nhận 6 máu và chiến đấu tiếp.'},
+  dosat:{id:'dosat',name:'Ma Vương Đồ Sát',short:'Đồ Sát',type:'buff',copies:[2],
+    desc:'Gây 2 st vật lý cho 1 mục tiêu.'},
+  tramnhan:{id:'tramnhan',name:'Trảm Nhân Giới',short:'Trảm Nhân',type:'control',copies:[3,4],
+    desc:'Nếu đối thủ ra lá cùng hệ (Khống chế), gây 2 st vật lý cho 2 mục tiêu.'},
+  xuyentam:{id:'xuyentam',name:'Xuyên Tâm Nguyệt',short:'Xuyên Tâm',type:'buff',copies:[1,2,3],
+    desc:'(Phá Phòng) Bỏ qua phòng ngự của mục tiêu và gây 2 st phép. Không xuyên được [Miễn thương].'},
+  satdao:{id:'satdao',name:'Sát Đao Phá Cảnh',short:'Sát Đao',type:'control',copies:[4,5,6],
+    desc:'Gây 1 st vật lý cho 1 mục tiêu. Khi phá phòng thành công, đánh thêm lá này.'}
 };
 // lời thoại mỗi chiêu và mỗi thẻ nhân vật (hiện phụ đề, đọc bằng file voice_* nếu có)
 var VOICE={
@@ -362,9 +372,11 @@ var VOICE={
   loiphong:'Sấm dậy, phong trảm!',tatphong:'Nhanh hơn cả gió!',nguphong:'Ngự phong hợp kiếm, kiếm theo gió đi!',
   thietnhan:'Thân thiết này, không gì phá nổi!',thongvuong:'Móng vuốt vương giả, thống trị!',thietvuong:'Thiết vương trảo, xé toạc!',satvuong:'Sát vương giáng thế, quỳ xuống!',
   huyettrao:'Máu cuồng nổi dậy, xé xác!',apche:'Áp chế, không chừa một ai!',huyetsat:'Cuồng nhân, chém tới cùng!',baokich:'Huyết trảo bạo kích, nát vụn!',truongsinh:'Máu quỷ tuôn trào, sống mãi!',
+  batbai:'Ma Vương không bao giờ gục!',dosat:'Đồ sát!',tramnhan:'Một đao chém cả nhân giới!',
+  xuyentam:'Trăng xuyên qua tim.',satdao:'Đao phá cảnh giới!',
   huyenbo:'Thái cực huyễn bộ, không chạm được ta.',nhucong:'Lấy nhu thắng cương.',hapsat:'Sát khí của ngươi, giờ là của ta.'
 };
-var CHVOICE={rodan:'Ta là Rōdan. Máu này thuộc về quỷ.',kurenai:'Kurenai đây. Kiếm đã ra khỏi vỏ.',quochung:'Quốc Hùng đây. Khu rừng này là của tôi.',kaze:'Kaze đây. Gió và sấm cùng theo lưỡi kiếm.',alaric:'Alaric đây. Quỳ xuống trước vương giả.',ketsuki:'Ketsuki đây. Máu càng đổ, ta càng mạnh.',thaihu:'Thái Hư đây. Thái cực sinh hai nghi, nhu thắng cương.'};
+var CHVOICE={rodan:'Ta là Rōdan. Máu này thuộc về quỷ.',kurenai:'Kurenai đây. Kiếm đã ra khỏi vỏ.',quochung:'Quốc Hùng đây. Khu rừng này là của tôi.',kaze:'Kaze đây. Gió và sấm cùng theo lưỡi kiếm.',alaric:'Alaric đây. Quỳ xuống trước vương giả.',ketsuki:'Ketsuki đây. Máu càng đổ, ta càng mạnh.',thaihu:'Thái Hư đây. Thái cực sinh hai nghi, nhu thắng cương.',kishin:'Ta là Kishin. Quỳ trước Ma Vương.',nguyetdao:'Nguyệt Dao đây. Dưới trăng, không giáp nào đủ dày.'};
 var CHARACTERS=[
   {id:'rodan',name:'RŌDAN',key:'char_rodan',prefix:'rodan',art:'rodan_12',hp:HP0,order:['phongtram','quychuong','lacdiep','giaokeo'],
     blurb:'Samurai huyết quỷ. Đổi máu lấy sức mạnh, chặn đòn bằng ấn chú máu.'},
@@ -379,7 +391,11 @@ var CHARACTERS=[
   {id:'ketsuki',name:'KETSUKI',key:'char_ketsuki',prefix:'ketsuki',art:'ketsuki_01',hp:HP0,order:['huyettrao','apche','huyetsat','baokich','truongsinh'],
     blurb:'Cuồng nhân huyết trảo. Cuồng Ma Huyết Trảo kéo Huyết Trảo Áp Chế đánh theo cả loạt lá tấn công, rồi tăng máu bằng Huyết Quỷ Trường Sinh (tối đa 12 máu).'},
   {id:'thaihu',name:'THÁI HƯ',key:'char_thaihu',prefix:'thaihu',art:'thaihu_01',hp:HP0,order:['huyenbo','nhucong','hapsat'],
-    blurb:'Cao thủ thái cực. Né đòn bằng Huyễn Bộ, đánh phép bằng Nhu Công, rồi hút sát thương của đối thủ thành máu bằng Hấp Sát.'}
+    blurb:'Cao thủ thái cực. Né đòn bằng Huyễn Bộ, đánh phép bằng Nhu Công, rồi hút sát thương của đối thủ thành máu bằng Hấp Sát.'},
+  {id:'kishin',name:'KISHIN',key:'char_kishin',prefix:'kishin',art:'kishin_01',hp:HP0,order:['batbai','dosat','tramnhan'],
+    blurb:'Ma Vương bất bại. Gục ngã vẫn đứng dậy, chém lan hai kẻ địch khi đối thủ ra cùng hệ.'},
+  {id:'nguyetdao',name:'NGUYỆT DAO',key:'char_nguyetdao',prefix:'nguyetdao',art:'nguyetdao_01',hp:HP0,order:['xuyentam','satdao'],
+    blurb:'Đao khách dưới trăng. Xuyên Tâm Nguyệt phá phòng rồi nối tiếp bằng Sát Đao Phá Cảnh.'}
 ];
 CHARACTERS.forEach(function(c){c.total=c.order.reduce(function(n,d){return n+DEFS[d].copies.length},0)});
 function chById(id){return CHARACTERS.filter(function(c){return c.id===id})[0]||CHARACTERS[0]}
@@ -1029,6 +1045,8 @@ function rulesModal(){
     '<p><b>Alaric:</b> Thiết Nhân Bất Diệt có [Miễn thương]. Ba lá Vương Trảo Kích mỗi lá gây 2 st vật lý, bị khóa cho tới khi đã dùng đủ 1, 2, 3 lá Thiết Nhân Bất Diệt (theo thứ tự Thống, Thiết, Sát).</p>'+
     '<p><b>Ketsuki:</b> Cuồng Ma Huyết Trảo gây 1 st phép rồi đánh thêm Huyết Trảo Áp Chế nếu còn trên tay. Huyết Trảo Áp Chế đánh thêm đúng 3 lá tấn công tiếp theo (Huyết Sát, Bạo Kích), bỏ qua [kháng phép] của mục tiêu. Huyết Trảo Bạo Kích gây 1 st phép, thành 4 st nếu được Áp Chế triệu hồi. Huyết Quỷ Trường Sinh có [Miễn thương] và tăng 4 máu. Tăng máu chỉ kích hoạt sau bước Phòng ngự và các đòn tấn công: nếu trong vòng đó người dùng nhận st từ đối thủ hoặc các hiệu ứng gây mất máu thì hiệu ứng tăng máu mất hiệu lực. Máu tối đa là '+MAXHP+'; từ 7 máu trở lên hiện trái tim (đỏ hoặc vàng theo phe) kèm số máu.</p>'+
     '<p><b>Thái Hư:</b> Thái Cực Huyễn Bộ có [Né tránh]. Thái Cực Nhu Công (Khống chế) gây 2 st phép, bỏ qua [kháng phép]. Thái Cực Hấp Sát có [Triệt tiêu]: không nhận st từ đòn tấn công và tăng máu bằng số st đã triệt tiêu, tối đa 5 máu.</p>'+
+    '<p><b>Kishin:</b> Ma Vương Bất Bại (Cường hóa): nếu bị hạ trong lượt dùng lá này thì nhận 6 máu. Ma Vương Đồ Sát (Cường hóa) gây 2 st vật lý. Trảm Nhân Giới (Khống chế): khi đối thủ ra lá cùng hệ, gây 2 st vật lý cho đối thủ và 2 st cho kẻ địch ít máu nhất ngoài cặp đấu.</p>'+
+    '<p><b>Nguyệt Dao:</b> Xuyên Tâm Nguyệt (Cường hóa) gây 2 st phép kèm [Phá Phòng]. Nếu xuyên qua được phòng ngự, tự đánh thêm 1 lá Sát Đao Phá Cảnh (Khống chế, 1 st vật lý) còn trên tay.</p>'+
     '<p><b>Phá Phòng:</b> bỏ qua mọi phòng ngự khác, trừ [Miễn thương].</p>'+
     '<p><b>Khu Tích Lũy:</b> Giao Kèo Huyết Quỷ (nếu không bị khắc chế) và Ngạn Hồn Tiêu (nếu bị Khống chế hủy) đi vào Khu Tích Lũy. Bóng Ma Rừng Già cũng vào đó khi phe địch còn đủ 3 người và kỹ năng không bị hủy. Lá bị hủy hoặc đã dùng nằm ở Bài bỏ, góc phải mỗi người.</p>'+
     '<p><b>Hết trận:</b> chế độ 4 và 6 người kết thúc khi một phe bị loại hết hoặc không ai còn bài, khi đó phe còn nhiều người sống hơn thắng, bằng nhau thì so tổng máu. Chế độ 2 người kết thúc sau trận đấu.</p>'+
@@ -1142,7 +1160,7 @@ function startMatches(){
 function resolve(A,B,ca,cb){
   var P={me:A,opp:B},C={me:ca,opp:cb};
   var r={act:{me:!!ca,opp:!!cb},def:{me:false,opp:false},hp:{me:A.hp,opp:B.hp},
-    toZone:{me:false,opp:false},destroy:{me:false,opp:false},destroyZone:{me:-1,opp:-1},recall:{me:0,opp:0},chain:{me:[],opp:[]},setBuff:{me:false,opp:false},useBuff:{me:false,opp:false},lines:[]};
+    toZone:{me:false,opp:false},destroy:{me:false,opp:false},destroyZone:{me:-1,opp:-1},recall:{me:0,opp:0},chain:{me:[],opp:[]},setBuff:{me:false,opp:false},useBuff:{me:false,opp:false},extra:[],lines:[]};
   function D(s){return C[s]?DEFS[C[s].def]:null}
   function oth(s){return s==='me'?'opp':'me'}
   var SIDES=['me','opp'];
@@ -1227,6 +1245,18 @@ function resolve(A,B,ca,cb){
     if(r.act[s]&&D(s).unlock)atk.push({from:s,to:oth(s),dmg:2});
     if(r.act[s]&&D(s).id==='huyetsat')atk.push({from:s,to:oth(s),dmg:1,src:'Cuồng Nhân Huyết Sát'});
     if(r.act[s]&&D(s).id==='baokich')atk.push({from:s,to:oth(s),dmg:1,magic:true,src:'Huyết Trảo Bạo Kích'});
+    if(r.act[s]&&D(s).id==='dosat')atk.push({from:s,to:oth(s),dmg:2,src:'Ma Vương Đồ Sát'});
+    if(r.act[s]&&D(s).id==='satdao')atk.push({from:s,to:oth(s),dmg:1,src:'Sát Đao Phá Cảnh'});
+    if(r.act[s]&&D(s).id==='xuyentam')atk.push({from:s,to:oth(s),dmg:2,magic:true,pierce:true,followUp:true,src:'Xuyên Tâm Nguyệt'});
+    if(r.act[s]&&D(s).id==='tramnhan'){
+      var ot=D(oth(s));
+      if(ot&&ot.type===D(s).type){
+        atk.push({from:s,to:oth(s),dmg:2,src:'Trảm Nhân Giới'});
+        // mục tiêu thứ hai: kẻ địch ngoài cặp đấu đang ít máu nhất
+        var t2=G.players.filter(function(p){return p.team!==P[s].team&&p!==P[oth(s)]&&p.status!=='out'}).sort(function(a,b){return a.hp-b.hp})[0];
+        if(t2){r.extra.push({p:t2,dmg:2});eff.push(P[s].name+' chém lan Trảm Nhân Giới: thêm 2 st vật lý cho '+t2.name+'.')}
+      }else eff.push('Trảm Nhân Giới của '+P[s].name+': đối thủ không ra lá cùng hệ, không gây st.');
+    }
     var summon=false;
     if(r.act[s]&&D(s).id==='huyettrao'){
       atk.push({from:s,to:oth(s),dmg:1,magic:true,src:'Cuồng Ma Huyết Trảo'});
@@ -1249,12 +1279,17 @@ function resolve(A,B,ca,cb){
   SIDES.forEach(function(s){
     if(r.act[s]&&D(s).id==='nhucong')atk.push({from:s,to:oth(s),dmg:2,magic:true,src:'Thái Cực Nhu Công'});
   });
-  atk.forEach(function(a){
+  // vòng lặp theo chỉ số để xử lý cả đòn đánh thêm được nối vào cuối danh sách
+  for(var ai=0;ai<atk.length;ai++)(function(a){
     var kind=a.magic?'st phép':'st vật lý',dn=r.def[a.to]?D(a.to).defense:null;
-    if(dn&&a.pierce&&dn!=='Miễn thương'){eff.push('Phá Phòng: đòn của '+P[a.from].name+' xuyên qua ['+dn+'] của '+P[a.to].name+'.');dn=null}
+    if(dn&&a.pierce&&dn!=='Miễn thương'){eff.push('Phá Phòng: đòn của '+P[a.from].name+' xuyên qua ['+dn+'] của '+P[a.to].name+'.');dn=null;
+      var sd=a.followUp&&P[a.from].hand.filter(function(c){return c.def==='satdao'})[0];
+      if(sd){r.chain[a.from].push(sd);atk.push({from:a.from,to:a.to,dmg:1,broken:true,src:'Sát Đao Phá Cảnh'});eff.push('Phá phòng thành công: '+P[a.from].name+' đánh thêm Sát Đao Phá Cảnh.')}
+    }
+    if(a.broken)dn=null;
     if(dn){eff.push(P[a.to].name+(dn==='Né tránh'?' né toàn bộ ':(dn==='Ẩn thân'?' ẩn thân, không nhận ':(dn==='Miễn thương'?' miễn thương, không nhận ':(dn==='Triệt tiêu'?' triệt tiêu, không nhận ':' chống đỡ toàn bộ '))))+a.dmg+' '+kind+' từ '+P[a.from].name+'.');if(dn==='Triệt tiêu')absorb[a.to]+=a.dmg}
     else{hit[a.to]=true;r.hp[a.to]=Math.max(0,r.hp[a.to]-a.dmg);eff.push(P[a.from].name+' gây '+a.dmg+' '+kind+(a.src?' ('+a.src+')':'')+' cho '+P[a.to].name+'.')}
-  });
+  })(atk[ai]);
   // Hấp Sát: tăng máu bằng st đã triệt tiêu (tối đa 5)
   SIDES.forEach(function(s){
     if(r.act[s]&&D(s).id==='hapsat'){
@@ -1270,12 +1305,17 @@ function resolve(A,B,ca,cb){
       eff.push(P[s].name+' dùng Huyết Quỷ Trường Sinh: tăng '+(r.hp[s]-before)+' máu'+(r.hp[s]-before<4?' (đạt tối đa '+MAXHP+')':'')+'.');
     }
   });
+  // Bất Bại: xét sau cùng, khi mọi sát thương trong lượt đã tính xong
+  SIDES.forEach(function(s){
+    if(r.act[s]&&D(s).id==='batbai'&&r.hp[s]<=0){r.hp[s]=6;eff.push(P[s].name+' bị hạ nhưng Ma Vương Bất Bại kích hoạt: nhận 6 máu và chiến đấu tiếp.')}
+  });
   if(!eff.length)eff.push('Không có hiệu ứng nào xảy ra.');
   eff.forEach(function(t){r.lines.push({s:4,t:t})});
   return r;
 }
 function applyRes(D){
   var r=D.res;
+  r.extra.forEach(function(x){x.p.hp=Math.max(0,x.p.hp-x.dmg);if(x.p.hp<=0)x.p.status='out'});
   [['me',D.me],['opp',D.opp]].forEach(function(x){
     var s=x[0],p=x[1],c=D.table[s];
     p.hp=r.hp[s];
@@ -1323,6 +1363,11 @@ function botChoose(p,opp){
     if(d==='huyenbo')return p.hp<=3?4:2.5;
     if(d==='nhucong')return 3.5;
     if(d==='hapsat')return p.hp<=5?5:2.5;
+    if(d==='batbai')return p.hp<=2?7:0.4;
+    if(d==='dosat')return 3.5;
+    if(d==='tramnhan')return 2.5;
+    if(d==='xuyentam')return 4;
+    if(d==='satdao')return p.hand.some(function(c){return c.def==='xuyentam'})?1.5:3;
     if(d==='truongsinh')return p.hp<=3?5:(p.hp<MAXHP-2?2:0.3);
     return 1;
   });
