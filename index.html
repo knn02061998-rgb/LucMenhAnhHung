@@ -355,13 +355,13 @@ var DEFS={
     desc:'[Triệt tiêu] Không nhận st từ đòn tấn công, tăng máu bản thân bằng số st của đối thủ (tối đa 5 máu).'},
   batbai:{id:'batbai',name:'Ma Vương Bất Bại',short:'Bất Bại',type:'buff',copies:[1],
     desc:'Khi bị hạ trong lượt này, nhận 6 máu và chiến đấu tiếp.'},
-  dosat:{id:'dosat',name:'Ma Vương Đồ Sát',short:'Đồ Sát',type:'buff',copies:[2],
+  dosat:{id:'dosat',name:'Ma Vương Đồ Sát',short:'Đồ Sát',type:'control',copies:[2],
     desc:'Gây 2 st vật lý cho 1 mục tiêu.'},
-  tramnhan:{id:'tramnhan',name:'Trảm Nhân Giới',short:'Trảm Nhân',type:'control',copies:[3,4],
-    desc:'Nếu đối thủ ra lá cùng hệ (Khống chế), gây 2 st vật lý cho 2 mục tiêu.'},
+  tramnhan:{id:'tramnhan',name:'Trảm Nhân Giới',short:'Trảm Nhân',type:'buff',copies:[3,4],
+    desc:'Nếu đối thủ ra lá cùng hệ (Cường hóa), gây 2 st vật lý cho 2 mục tiêu.'},
   xuyentam:{id:'xuyentam',name:'Xuyên Tâm Nguyệt',short:'Xuyên Tâm',type:'buff',copies:[1,2,3],
     desc:'(Phá Phòng) Bỏ qua phòng ngự của mục tiêu và gây 2 st phép. Không xuyên được [Miễn thương].'},
-  satdao:{id:'satdao',name:'Sát Đao Phá Cảnh',short:'Sát Đao',type:'control',copies:[4,5,6],
+  satdao:{id:'satdao',name:'Sát Đao Phá Cảnh',short:'Sát Đao',type:'buff',copies:[4,5,6],
     desc:'Gây 1 st vật lý cho 1 mục tiêu. Khi phá phòng thành công, đánh thêm lá này.'}
 };
 // lời thoại mỗi chiêu và mỗi thẻ nhân vật (hiện phụ đề, đọc bằng file voice_* nếu có)
@@ -1045,8 +1045,8 @@ function rulesModal(){
     '<p><b>Alaric:</b> Thiết Nhân Bất Diệt có [Miễn thương]. Ba lá Vương Trảo Kích mỗi lá gây 2 st vật lý, bị khóa cho tới khi đã dùng đủ 1, 2, 3 lá Thiết Nhân Bất Diệt (theo thứ tự Thống, Thiết, Sát).</p>'+
     '<p><b>Ketsuki:</b> Cuồng Ma Huyết Trảo gây 1 st phép rồi đánh thêm Huyết Trảo Áp Chế nếu còn trên tay. Huyết Trảo Áp Chế đánh thêm đúng 3 lá tấn công tiếp theo (Huyết Sát, Bạo Kích), bỏ qua [kháng phép] của mục tiêu. Huyết Trảo Bạo Kích gây 1 st phép, thành 4 st nếu được Áp Chế triệu hồi. Huyết Quỷ Trường Sinh có [Miễn thương] và tăng 4 máu. Tăng máu chỉ kích hoạt sau bước Phòng ngự và các đòn tấn công: nếu trong vòng đó người dùng nhận st từ đối thủ hoặc các hiệu ứng gây mất máu thì hiệu ứng tăng máu mất hiệu lực. Máu tối đa là '+MAXHP+'; từ 7 máu trở lên hiện trái tim (đỏ hoặc vàng theo phe) kèm số máu.</p>'+
     '<p><b>Thái Hư:</b> Thái Cực Huyễn Bộ có [Né tránh]. Thái Cực Nhu Công (Khống chế) gây 2 st phép, bỏ qua [kháng phép]. Thái Cực Hấp Sát có [Triệt tiêu]: không nhận st từ đòn tấn công và tăng máu bằng số st đã triệt tiêu, tối đa 5 máu.</p>'+
-    '<p><b>Kishin:</b> Ma Vương Bất Bại (Cường hóa): nếu bị hạ trong lượt dùng lá này thì nhận 6 máu. Ma Vương Đồ Sát (Cường hóa) gây 2 st vật lý. Trảm Nhân Giới (Khống chế): khi đối thủ ra lá cùng hệ, gây 2 st vật lý cho đối thủ và 2 st cho kẻ địch ít máu nhất ngoài cặp đấu.</p>'+
-    '<p><b>Nguyệt Dao:</b> Xuyên Tâm Nguyệt (Cường hóa) gây 2 st phép kèm [Phá Phòng]. Nếu xuyên qua được phòng ngự, tự đánh thêm 1 lá Sát Đao Phá Cảnh (Khống chế, 1 st vật lý) còn trên tay.</p>'+
+    '<p><b>Kishin:</b> Ma Vương Bất Bại (Cường hóa): nếu bị hạ trong lượt dùng lá này thì nhận 6 máu. Ma Vương Đồ Sát (Khống chế) gây 2 st vật lý. Trảm Nhân Giới (Cường hóa): khi đối thủ ra lá cùng hệ, gây 2 st vật lý cho đối thủ và 2 st cho kẻ địch ít máu nhất ngoài cặp đấu.</p>'+
+    '<p><b>Nguyệt Dao:</b> Xuyên Tâm Nguyệt (Cường hóa) gây 2 st phép kèm [Phá Phòng]. Nếu xuyên qua được phòng ngự, tự đánh thêm 1 lá Sát Đao Phá Cảnh (Cường hóa, 1 st vật lý) còn trên tay.</p>'+
     '<p><b>Phá Phòng:</b> bỏ qua mọi phòng ngự khác, trừ [Miễn thương].</p>'+
     '<p><b>Khu Tích Lũy:</b> Giao Kèo Huyết Quỷ (nếu không bị khắc chế) và Ngạn Hồn Tiêu (nếu bị Khống chế hủy) đi vào Khu Tích Lũy. Bóng Ma Rừng Già cũng vào đó khi phe địch còn đủ 3 người và kỹ năng không bị hủy. Lá bị hủy hoặc đã dùng nằm ở Bài bỏ, góc phải mỗi người.</p>'+
     '<p><b>Hết trận:</b> chế độ 4 và 6 người kết thúc khi một phe bị loại hết hoặc không ai còn bài, khi đó phe còn nhiều người sống hơn thắng, bằng nhau thì so tổng máu. Chế độ 2 người kết thúc sau trận đấu.</p>'+
